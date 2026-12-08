@@ -41,6 +41,7 @@ const rows = [];
 const sections = [];
 const memberGroups = [];
 const imagePreferenceKey = key+'-show-images';
+const officialImagesEnabled = window.officialImagesEnabled === true;
 const normalize = text => text.normalize('NFKC').replaceAll('﨑','崎').toLowerCase();
 function productImage(source) {
   const img = document.createElement('img');
@@ -90,7 +91,7 @@ function refresh() {
     line.querySelector('.receipt-product span').textContent = [yen.format(row.price)+' / 点', memo].filter(Boolean).join(' · ');
     line.querySelector('.receipt-qty').textContent = '×'+row.qty;
     line.querySelector('b').textContent = yen.format(lineTotal);
-    line.prepend(productImage(row.imageSource));
+    if (officialImagesEnabled) line.prepend(productImage(row.imageSource));
     lines.append(line);
   }
   for (const section of sections) section.hidden = !section.querySelector('.item:not([hidden])');
@@ -124,7 +125,7 @@ for (const [groupIndex, [group, products, notice]] of groups.entries()) {
       element.className = 'member-group';
       element.innerHTML = '<summary><strong></strong><span class="meta"></span></summary><div class="member-options"></div>';
       element.querySelector('strong').textContent = name;
-      element.querySelector('summary').prepend(productImage(imageBase+'.webp'));
+      if (officialImagesEnabled) element.querySelector('summary').prepend(productImage(imageBase+'.webp'));
       const info = element.querySelector('.meta');
       info.append(yen.format(price)+' · '+variants.length+'種');
       const count = document.createElement('span');
@@ -141,7 +142,7 @@ for (const [groupIndex, [group, products, notice]] of groups.entries()) {
       element.className = 'item';
       element.innerHTML = '<div class="item-head"><div><div class="item-name"></div><span class="variant"></span><span class="meta"></span><span class="sub"></span></div><div class="controls"><button type="button">−</button><input class="qty" type="number" min="0" step="1" inputmode="numeric"><button type="button">＋</button></div></div><details><summary></summary><input class="memo" type="text" placeholder="例：友人の分も購入"></details>';
       element.querySelector('.item-name').textContent = name;
-      element.querySelector('.item-head').prepend(productImage(imageSource));
+      if (officialImagesEnabled) element.querySelector('.item-head').prepend(productImage(imageSource));
       element.querySelector('.item-name').hidden = Boolean(memberGroup);
       element.querySelector('.variant').textContent = variant;
       element.querySelector('.meta').textContent = yen.format(price)+(officialLimit ? ' · 1人'+officialLimit+'点まで' : '');
@@ -210,13 +211,18 @@ function filterCatalog() {
 get('search').oninput = filterCatalog;
 get('selected').onchange = filterCatalog;
 const imageToggle = get('show-product-images');
-imageToggle.checked = window.showOfficialImagesByDefault !== false;
+imageToggle.checked = officialImagesEnabled;
+get('image-toggle-label').hidden = !officialImagesEnabled;
+const concertImage = get('concert-image');
 try {
   const preference = localStorage.getItem(imagePreferenceKey);
-  if (preference === '1' || preference === '0') imageToggle.checked = preference === '1';
+  if (officialImagesEnabled && (preference === '1' || preference === '0')) imageToggle.checked = preference === '1';
 } catch {}
 function updateImageVisibility() {
-  document.documentElement.classList.toggle('hide-product-images', !imageToggle.checked);
+  const visible = officialImagesEnabled && imageToggle.checked;
+  document.documentElement.classList.toggle('hide-product-images', !visible);
+  concertImage.hidden = !visible;
+  if (visible && !concertImage.hasAttribute('src')) concertImage.src = concertImage.dataset.src;
 }
 imageToggle.onchange = () => {
   updateImageVisibility();

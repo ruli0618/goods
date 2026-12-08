@@ -1,1 +1,1 @@
-window.officialImagesEnabled = false;
+window.officialImagesEnabled = true;

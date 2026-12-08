@@ -40,7 +40,19 @@ const yen = new Intl.NumberFormat('ja-JP',{style:'currency',currency:'JPY'});
 const rows = [];
 const sections = [];
 const memberGroups = [];
+const imagePreferenceKey = key+'-show-images';
 const normalize = text => text.normalize('NFKC').replaceAll('﨑','崎').toLowerCase();
+function productImage(source) {
+  const img = document.createElement('img');
+  img.className = 'product-thumb';
+  img.src = source;
+  img.alt = '';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.width = 56;
+  img.height = 56;
+  return img;
+}
 function save() {
   try {
     localStorage.setItem(key,JSON.stringify({items:saved,note:get('note').value}));
@@ -78,6 +90,7 @@ function refresh() {
     line.querySelector('.receipt-product span').textContent = [yen.format(row.price)+' / 点', memo].filter(Boolean).join(' · ');
     line.querySelector('.receipt-qty').textContent = '×'+row.qty;
     line.querySelector('b').textContent = yen.format(lineTotal);
+    line.prepend(productImage(row.imageSource));
     lines.append(line);
   }
   for (const section of sections) section.hidden = !section.querySelector('.item:not([hidden])');
@@ -92,7 +105,7 @@ function refresh() {
   get('receipt-total').textContent = get('total').textContent = yen.format(total);
   get('receipt-count').textContent = get('count').textContent = count+'点';
 }
-for (const [group, products, notice] of groups) {
+for (const [groupIndex, [group, products, notice]] of groups.entries()) {
   const section = document.createElement('section');
   section.className = 'category';
   section.innerHTML = '<h3></h3>';
@@ -103,13 +116,15 @@ for (const [group, products, notice] of groups) {
     detail.textContent = notice;
     section.append(detail);
   }
-  for (const [name,price,variants,officialLimit] of products) {
+  for (const [productIndex, [name,price,variants,officialLimit]] of products.entries()) {
+    const imageBase = 'products/'+(groupIndex+1)+'-'+(productIndex+1);
     let memberGroup;
     if (variants?.some(variant => members.some(member => variant.includes(member)))) {
       const element = document.createElement('details');
       element.className = 'member-group';
       element.innerHTML = '<summary><strong></strong><span class="meta"></span></summary><div class="member-options"></div>';
       element.querySelector('strong').textContent = name;
+      element.querySelector('summary').prepend(productImage(imageBase+'.webp'));
       const info = element.querySelector('.meta');
       info.append(yen.format(price)+' · '+variants.length+'種');
       const count = document.createElement('span');
@@ -118,13 +133,15 @@ for (const [group, products, notice] of groups) {
       memberGroups.push(memberGroup);
       section.append(element);
     }
-    for (const variant of variants || ['']) {
+    for (const [variantIndex, variant] of (variants || ['']).entries()) {
+      const imageSource = imageBase+'-'+(variantIndex+1)+'.webp';
       const id = [group,name,variant].join('|');
       const label = variant ? name+'（'+variant+'）' : name;
       const element = document.createElement('div');
       element.className = 'item';
       element.innerHTML = '<div class="item-head"><div><div class="item-name"></div><span class="variant"></span><span class="meta"></span><span class="sub"></span></div><div class="controls"><button type="button">−</button><input class="qty" type="number" min="0" step="1" inputmode="numeric"><button type="button">＋</button></div></div><details><summary></summary><input class="memo" type="text" placeholder="例：友人の分も購入"></details>';
       element.querySelector('.item-name').textContent = name;
+      element.querySelector('.item-head').prepend(productImage(imageSource));
       element.querySelector('.item-name').hidden = Boolean(memberGroup);
       element.querySelector('.variant').textContent = variant;
       element.querySelector('.meta').textContent = yen.format(price)+(officialLimit ? ' · 1人'+officialLimit+'点まで' : '');
@@ -134,7 +151,7 @@ for (const [group, products, notice] of groups) {
       const memoTitle = element.querySelector('summary');
       const limit = officialLimit || 9999;
       const clamp = value => Math.min(limit,Math.max(0,Math.floor(Number(value)||0)));
-      const row = {id,element,label,price,limit,officialLimit,qty:clamp(saved[id]?.qty),minus,plus,sub:element.querySelector('.sub'),search:normalize(group+' '+label)};
+      const row = {id,element,label,price,limit,officialLimit,imageSource,qty:clamp(saved[id]?.qty),minus,plus,sub:element.querySelector('.sub'),search:normalize(group+' '+label)};
       input.value = row.qty;
       input.max = limit;
       memo.value = saved[id]?.memo || '';
@@ -192,6 +209,20 @@ function filterCatalog() {
 }
 get('search').oninput = filterCatalog;
 get('selected').onchange = filterCatalog;
+const imageToggle = get('show-product-images');
+imageToggle.checked = window.showOfficialImagesByDefault !== false;
+try {
+  const preference = localStorage.getItem(imagePreferenceKey);
+  if (preference === '1' || preference === '0') imageToggle.checked = preference === '1';
+} catch {}
+function updateImageVisibility() {
+  document.documentElement.classList.toggle('hide-product-images', !imageToggle.checked);
+}
+imageToggle.onchange = () => {
+  updateImageVisibility();
+  try { localStorage.setItem(imagePreferenceKey,imageToggle.checked ? '1' : '0'); } catch {}
+};
+updateImageVisibility();
 get('open-receipt').onclick = () => {
   refresh();
   get('purchase-dialog').showModal();

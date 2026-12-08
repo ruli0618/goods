@@ -35,3 +35,6 @@ html:has(dialog[open]){overflow:hidden}
   .receipt-body{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
 }
 @media(max-width:360px){.checkout-total span:first-child{flex-basis:100%;line-height:1}}
+
+#receipt li:has(.product-thumb) { grid-template-columns: auto minmax(0,1fr) auto auto; }
+.hide-product-images #receipt li { grid-template-columns: minmax(0,1fr) auto auto; }

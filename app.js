@@ -304,29 +304,28 @@ document.querySelector('.filters').append(gachaOpen);
 gachaOpen.onclick = () => gachaDialog.showModal();
 
 function chooseGoods(candidates, budget) {
-  let bestTotal = 0;
-  let bestCount = 0;
-  let chosen = [];
+  const byQuantity = new Map();
   const counts = [];
-  function tryQuantities(index, total) {
+  function tryQuantities(index, total, quantity) {
     if (index === candidates.length) {
-      if (total === 0 || total < bestTotal) return;
-      if (total > bestTotal) {
-        bestTotal = total;
-        bestCount = 0;
-      }
-      bestCount++;
-      if (Math.random() < 1/bestCount) chosen = counts.slice();
+      if (!quantity) return;
+      const sample = byQuantity.get(quantity) || {combinations:0,counts:[]};
+      sample.combinations++;
+      if (Math.random() < 1/sample.combinations) sample.counts = counts.slice();
+      byQuantity.set(quantity,sample);
       return;
     }
     const row = candidates[index];
     const max = Math.min(row.limit, Math.floor((budget-total)/row.price));
     for (let qty = 0; qty <= max; qty++) {
       counts[index] = qty;
-      tryQuantities(index+1, total+qty*row.price);
+      tryQuantities(index+1, total+qty*row.price, quantity+qty);
     }
   }
-  tryQuantities(0,0);
+  tryQuantities(0,0,0);
+  const samples = [...byQuantity.values()];
+  if (!samples.length) return [];
+  const chosen = samples[Math.floor(Math.random()*samples.length)].counts;
   return chosen.map((qty,index) => ({row:candidates[index],qty})).filter(item => item.qty);
 }
 
@@ -354,7 +353,7 @@ function updateGachaMode() {
   const byBudget = gachaMode.value === 'budget';
   get('gacha-budget-label').hidden = !byBudget;
   gachaBudget.disabled = !byBudget;
-  get('gacha-help').textContent = (byBudget ? '予算をできるだけ使い切る組み合わせを選びます。' :
+  get('gacha-help').textContent = (byBudget ? '予算を上限に、合計点数と組み合わせを抽選します。' :
     '各商品の購入上限内で個数を抽選します。')+' 反映すると、結果に出た商品の個数を上書きします。';
 }
 gachaForm.oninput = () => {

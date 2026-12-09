@@ -5,14 +5,13 @@
 </main>
 <footer class="checkout-bar"><div class="wrap checkout-inner"><div class="checkout-total" aria-live="polite"><span>税込合計</span><strong id="total">￥0</strong><span id="count">0点</span></div><button type="button" id="open-receipt" aria-haspopup="dialog">購入予定を見る</button></div></footer>
 <dialog id="gacha-dialog" aria-labelledby="gacha-title">
-  <div class="receipt-header"><h2 id="gacha-title">グッズガチャ</h2><form method="dialog"><button type="submit">閉じる</button></form></div>
+  <div class="receipt-header"><h2 id="gacha-title">ランダムグッズガチャ</h2><form method="dialog"><button type="submit">閉じる</button></form></div>
   <div class="receipt-body">
     <form id="gacha-form">
       <div class="gacha-fields">
         <label>ガチャ予算（円）<input id="gacha-budget" type="number" inputmode="numeric" min="1" step="1" value="3000" required></label>
-        <label>推し<select id="gacha-member"></select></label>
       </div>
-      <p class="meta">このガチャで追加する分の予算です。選択済みの商品は候補から外れます。</p>
+      <p class="meta">ピンポス・コレトレカ・コレ写から、追加分の予算をできるだけ使い切る組み合わせを選びます。</p>
       <button type="submit" class="gacha-button">ガチャを回す</button>
     </form>
     <p id="gacha-status" role="status"></p>

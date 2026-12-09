@@ -286,8 +286,8 @@ const gachaResults = get('gacha-results');
 const gachaAdd = get('gacha-add');
 const gachaRoll = gachaForm.querySelector('button');
 let proposal = [];
+gachaMember.add(new Option('指定なし（ランダム）',''));
 for (const member of members) gachaMember.add(new Option(member,member));
-gachaMember.value = '小田さくら';
 const gachaOpen = document.createElement('button');
 gachaOpen.type = 'button';
 gachaOpen.className = 'gacha-button';
@@ -298,7 +298,7 @@ gachaOpen.onclick = () => gachaDialog.showModal();
 
 function chooseGoods(budget, member) {
   const candidates = rows.filter(row => row.gachaEligible && !row.qty && row.price <= budget &&
-    (!row.gachaMembers.length || row.gachaMembers.includes(member)));
+    (!member || !row.gachaMembers.length || row.gachaMembers.includes(member)));
   if (!candidates.length) return [];
   const favorites = candidates.filter(row => row.gachaMembers.includes(member));
   const draws = [];
@@ -320,7 +320,8 @@ function chooseGoods(budget, member) {
     draws.push({items,remaining});
   }
   const best = Math.min(...draws.map(draw => draw.remaining));
-  return randomItem(draws.filter(draw => draw.remaining <= best+Math.min(300, budget*0.1))).items;
+  const chosen = new Set(randomItem(draws.filter(draw => draw.remaining <= best+Math.min(300, budget*0.1))).items);
+  return candidates.filter(row => chosen.has(row));
 }
 
 function clearProposal() {
@@ -353,9 +354,9 @@ gachaForm.onsubmit = event => {
     line.append(name,price);
     gachaResults.append(line);
   }
-  const hasFavorite = proposal.some(row => row.gachaMembers.includes(gachaMember.value));
+  const missingFavorite = gachaMember.value && !proposal.some(row => row.gachaMembers.includes(gachaMember.value));
   gachaStatus.textContent = '税込 '+yen.format(total)+'（'+proposal.length+'点） · 残り '+yen.format(budget-total)+
-    (hasFavorite ? '' : '。予算内で未選択の推しグッズがないため、共通グッズを選びました。');
+    (missingFavorite ? '。予算内で未選択の推しグッズがないため、共通グッズを選びました。' : '');
   gachaAdd.hidden = false;
   gachaRoll.textContent = 'もう一度回す';
 };

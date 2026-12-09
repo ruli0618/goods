@@ -9,14 +9,16 @@
   <div class="receipt-body">
     <form id="gacha-form">
       <div class="gacha-fields">
-        <label>ガチャ予算（円）<input id="gacha-budget" type="number" inputmode="numeric" min="1" step="1" value="3000" required></label>
+        <label>抽選方法<select id="gacha-mode"><option value="budget">予算で決める</option><option value="quantity">予算なし・個数を抽選</option></select></label>
+        <label id="gacha-budget-label">ガチャ予算（円）<input id="gacha-budget" type="number" inputmode="numeric" min="1" step="1" value="3000" required></label>
       </div>
-      <p class="meta">ピンポス・コレトレカ・コレ写から、追加分の予算をできるだけ使い切る組み合わせを選びます。</p>
+      <fieldset id="gacha-products"><legend>対象グッズ</legend></fieldset>
+      <p id="gacha-help" class="meta">予算をできるだけ使い切る組み合わせを選びます。</p>
       <button type="submit" class="gacha-button">ガチャを回す</button>
     </form>
     <p id="gacha-status" role="status"></p>
     <ul id="gacha-results" aria-label="ガチャの結果"></ul>
-    <button type="button" id="gacha-add" class="gacha-button" hidden>購入予定に追加</button>
+    <button type="button" id="gacha-add" class="gacha-button" hidden>結果の個数で上書き</button>
   </div>
 </dialog>
 <dialog id="purchase-dialog" aria-labelledby="summary-title">

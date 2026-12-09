@@ -325,9 +325,12 @@ function chooseGoods(candidates, budget, maximize = false) {
   }
   tryQuantities(0,0,0);
   if (!samplesByValue.size) return [];
-  const samples = [...samplesByValue.values()];
-  const chosen = (maximize ? samplesByValue.get(Math.max(...samplesByValue.keys())) :
-    samples[Math.floor(Math.random()*samples.length)]).counts;
+  const highest = maximize ? Math.max(...samplesByValue.keys()) : 0;
+  const tolerance = maximize ? Math.min(...candidates.map(row => row.price)) : 0;
+  const samples = [...samplesByValue.entries()]
+    .filter(([value]) => !maximize || value >= highest-tolerance)
+    .map(([,sample]) => sample);
+  const chosen = samples[Math.floor(Math.random()*samples.length)].counts;
   return chosen.map((qty,index) => ({row:candidates[index],qty})).filter(item => item.qty);
 }
 
@@ -357,7 +360,7 @@ function updateGachaMode() {
   gachaBudget.disabled = !byBudget;
   const help = {
     budget: '予算を上限に、合計点数と組み合わせを抽選します。',
-    maximum: '予算内で合計金額が最大になる組み合わせを選びます。同額の候補があれば抽選します。',
+    maximum: '予算内で高めの組み合わせを抽選します。予算ぴったりの候補があっても、おつりが出ることがあります。',
     quantity: '各商品の購入上限内で個数を抽選します。'
   };
   get('gacha-help').textContent = help[gachaMode.value]+' 反映すると、結果に出た商品の個数を上書きします。';

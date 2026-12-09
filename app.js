@@ -303,16 +303,17 @@ gachaOpen.setAttribute('aria-haspopup','dialog');
 document.querySelector('.filters').append(gachaOpen);
 gachaOpen.onclick = () => gachaDialog.showModal();
 
-function chooseGoods(candidates, budget) {
-  const byQuantity = new Map();
+function chooseGoods(candidates, budget, maximize = false) {
+  const samplesByValue = new Map();
   const counts = [];
   function tryQuantities(index, total, quantity) {
     if (index === candidates.length) {
       if (!quantity) return;
-      const sample = byQuantity.get(quantity) || {combinations:0,counts:[]};
+      const value = maximize ? total : quantity;
+      const sample = samplesByValue.get(value) || {combinations:0,counts:[]};
       sample.combinations++;
       if (Math.random() < 1/sample.combinations) sample.counts = counts.slice();
-      byQuantity.set(quantity,sample);
+      samplesByValue.set(value,sample);
       return;
     }
     const row = candidates[index];
@@ -323,9 +324,10 @@ function chooseGoods(candidates, budget) {
     }
   }
   tryQuantities(0,0,0);
-  const samples = [...byQuantity.values()];
-  if (!samples.length) return [];
-  const chosen = samples[Math.floor(Math.random()*samples.length)].counts;
+  if (!samplesByValue.size) return [];
+  const samples = [...samplesByValue.values()];
+  const chosen = (maximize ? samplesByValue.get(Math.max(...samplesByValue.keys())) :
+    samples[Math.floor(Math.random()*samples.length)]).counts;
   return chosen.map((qty,index) => ({row:candidates[index],qty})).filter(item => item.qty);
 }
 
@@ -350,11 +352,15 @@ function clearProposal() {
   gachaRoll.textContent = 'ガチャを回す';
 }
 function updateGachaMode() {
-  const byBudget = gachaMode.value === 'budget';
+  const byBudget = gachaMode.value !== 'quantity';
   get('gacha-budget-label').hidden = !byBudget;
   gachaBudget.disabled = !byBudget;
-  get('gacha-help').textContent = (byBudget ? '予算を上限に、合計点数と組み合わせを抽選します。' :
-    '各商品の購入上限内で個数を抽選します。')+' 反映すると、結果に出た商品の個数を上書きします。';
+  const help = {
+    budget: '予算を上限に、合計点数と組み合わせを抽選します。',
+    maximum: '予算内で合計金額が最大になる組み合わせを選びます。同額の候補があれば抽選します。',
+    quantity: '各商品の購入上限内で個数を抽選します。'
+  };
+  get('gacha-help').textContent = help[gachaMode.value]+' 反映すると、結果に出た商品の個数を上書きします。';
 }
 gachaForm.oninput = () => {
   updateGachaMode();
@@ -363,7 +369,7 @@ gachaForm.oninput = () => {
 updateGachaMode();
 gachaForm.onsubmit = event => {
   event.preventDefault();
-  const byBudget = gachaMode.value === 'budget';
+  const byBudget = gachaMode.value !== 'quantity';
   const budget = gachaBudget.valueAsNumber;
   if (byBudget && (!Number.isSafeInteger(budget) || budget < 1)) return;
   clearProposal();
@@ -372,7 +378,7 @@ gachaForm.onsubmit = event => {
     gachaStatus.textContent = '対象グッズを1種類以上選んでください。';
     return;
   }
-  proposal = byBudget ? chooseGoods(selected,budget) : drawQuantities(selected);
+  proposal = byBudget ? chooseGoods(selected,budget,gachaMode.value === 'maximum') : drawQuantities(selected);
   if (!proposal.length) {
     gachaStatus.textContent = '予算内で追加できるグッズがありません。';
     return;
